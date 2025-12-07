@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dice Guess Game</title>
+  
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+      background: linear-gradient(180deg, #fcfcfc, #fefeff);
+      color: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 520px;
+      max-width: 95%;
+      background: linear-gradient(135deg, rgba(255, 254, 254, 0.03), rgba(255, 253, 253, 0.01));
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgb(0, 81, 255), inset 0 1px 0 rgba(255,255,255,0.02);
+      text-align: center;
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+
+    p.lead {
+      margin: 0 0 18px;
+      color: #050505;
+    }
+
+    .attempt-boxes {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .attempt {
+      width: 84px;
+      height: 84px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(255,255,255,0.01));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 20px;
+      color: #020202;
+      box-shadow: 0 10px 30px rgba(0, 81, 255, 0.363), inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      margin: 20px 0;
+    }
+
+    input#guess {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 2px solid blue;
+      width: 160px;
+      text-align: center;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button.primary {
+      background: linear-gradient(90deg, #7c3aed, #ec4899);
+      color: #fff;
+    }
+
+    button.ghost {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.06);
+      color: #030303;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #message {
+      min-height: 28px;
+      margin-top: 8px;
+      font-size: 16px;
+    }
+
+    .dice-area {
+      display: none;
+      gap: 24px;
+      justify-content: center;
+      margin-top: 18px;
+    }
+
+    .dice {
+      width: 100px;
+      height: 100px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 6px;
+      box-shadow: 0 10px 30px rgba(0, 47, 255, 0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+
+    .dice div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dot {
+      width: 16px;
+      height: 16px;
+      background: #0b1220;
+      border-radius: 50%;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+    }
+
+    .small {
+      font-size: 13px;
+      color: #000000;
+    }
+
+    @media(max-width: 420px) {
+      .dice { width: 84px; height: 84px; }
+      .attempt { width: 64px; height: 64px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h2>Dice Guess Game</h2>
+    <p class="lead">
+      Press <strong>Roll Dice</strong> to start dice rolling.
+      Enter up to 3 guesses while dice roll fast.
+      Correct guess stops dice.
+    </p>
+
+    <div class="attempt-boxes">
+      <div class="attempt" id="attempt1">-</div>
+      <div class="attempt" id="attempt2">-</div>
+      <div class="attempt" id="attempt3">-</div>
+    </div>
+
+    <div class="controls">
+      <input id="guess" type="number" min="2" max="12" placeholder="Enter guess (2-12)" />
+      <button id="submitBtn" class="primary" disabled>Submit Guess</button>
+      <button id="rollBtn" class="ghost">Roll Dice</button>
+    </div>
+
+    <div id="message"></div>
+
+    <div class="dice-area" id="diceArea">
+      <div class="dice" id="dice1"></div>
+      <div class="dice" id="dice2"></div>
+    </div>
+
+    <div class="footer">
+      <div class="small">
+        Attempts left: <span id="left">3</span>
+      </div>
+      <button id="resetBtn" class="ghost">Restart Game</button>
+    </div>
+  </div>
+
+  <script>
+    // DOM Elements
+    const attemptEls = [
+      document.getElementById('attempt1'),
+      document.getElementById('attempt2'),
+      document.getElementById('attempt3')
+    ];
+
+    const guessInput = document.getElementById('guess');
+    const submitBtn = document.getElementById('submitBtn');
+    const rollBtn = document.getElementById('rollBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const msg = document.getElementById('message');
+    const diceArea = document.getElementById('diceArea');
+    const diceEls = [
+      document.getElementById('dice1'),
+      document.getElementById('dice2')
+    ];
+    const leftEl = document.getElementById('left');
+
+    // Dice positions for rendering dots
+    const dotPositions = {
+      1: [4],
+      2: [0,8],
+      3: [0,4,8],
+      4: [0,2,6,8],
+      5: [0,2,4,6,8],
+      6: [0,2,3,5,6,8]
+    };
+
+    // Game variables
+    let rolled = false;
+    let diceVals = [0, 0];
+    let total = 0;
+    let attempts = 0;
+    let correctAt = -1;
+    let rollInterval;
+
+    // Functions
+
+    function setMessage(text) {
+      msg.textContent = text;
+    }
+
+    function renderDice(diceEl, value) {
+      diceEl.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        if (dotPositions[value].includes(i)) {
+          const dot = document.createElement('div');
+          dot.className = 'dot';
+          cell.appendChild(dot);
+        }
+        diceEl.appendChild(cell);
+      }
+    }
+
+    function randomDice() {
+      return Math.floor(Math.random() * 6) + 1;
+    }
+
+    function startRolling() {
+      rolled = true;
+      attempts = 0;
+      correctAt = -1;
+      diceVals = [randomDice(), randomDice()];
+      total = diceVals[0] + diceVals[1];
+
+      attemptEls.forEach(el => el.textContent = '-');
+      leftEl.textContent = 3 - attempts;
+      setMessage('Dice rolling! Make your guesses.');
+
+      submitBtn.disabled = false;
+      rollBtn.disabled = true;
+      diceArea.style.display = 'flex';
+
+      clearInterval(rollInterval);
+
+      rollInterval = setInterval(() => {
+        diceEls.forEach(diceEl => renderDice(diceEl, randomDice()));
+      }, 150);
+    }
+
+    function submitGuess() {
+      if (!rolled) {
+        setMessage('Please roll the dice first.');
+        return;
+      }
+
+      const guess = Number(guessInput.value);
+
+      if (!guess || guess < 2 || guess > 12) {
+        setMessage('Enter a valid number between 2 and 12.');
+        return;
+      }
+
+      if (attempts >= 3) return;
+
+      attemptEls[attempts].textContent = guess;
+      attempts++;
+      leftEl.textContent = 3 - attempts;
+
+      if (guess === total) {
+        correctAt = attempts;
+        stopRolling(true);
+      } else {
+        if (attempts < 3) {
+          setMessage(guess > total ? 'Too High — try again.' : 'Too Low — try again.');
+        } else {
+          stopRolling(false);
+        }
+      }
+
+      guessInput.value = '';
+    }
+
+    function stopRolling(correct) {
+      clearInterval(rollInterval);
+      diceVals.forEach((val, i) => renderDice(diceEls[i], val));
+
+      submitBtn.disabled = true;
+      rollBtn.disabled = true;
+
+      if (correct) {
+        setMessage(`✅ Correct! Guess #${correctAt} matched the total (${total}).`);
+      } else {
+        setMessage(`❌ All attempts wrong. The total was ${total}.`);
+      }
+    }
+
+    function resetGame() {
+      clearInterval(rollInterval);
+      rolled = false;
+      diceVals = [0, 0];
+      total = 0;
+      attempts = 0;
+      correctAt = -1;
+
+      attemptEls.forEach(el => el.textContent = '-');
+      guessInput.value = '';
+
+      submitBtn.disabled = true;
+      rollBtn.disabled = false;
+      diceArea.style.display = 'none';
+
+      setMessage('Game reset. Press "Roll Dice" to start.');
+      leftEl.textContent = 3;
+    }
+
+    // Event listeners
+    rollBtn.addEventListener('click', startRolling);
+    submitBtn.addEventListener('click', submitGuess);
+    resetBtn.addEventListener('click', resetGame);
+
+    // Initialize game
+    resetGame();
+
+  </script>
+</body>
+</html>
+
+
+
+
